@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dagster × Snowflake Integration Guide</title>
+  <style>
+    :root { --ink:#162033; --muted:#62708a; --line:#dce3ef; --panel:#fff; --canvas:#f4f7fb; --navy:#102a56; --blue:#1677ff; --green:#0d9f6e; --amber:#b77908; --soft-blue:#eaf3ff; --soft-green:#e8f8f1; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font:15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .hero { background:linear-gradient(126deg,#0b1f42,#153c78 60%,#176ec7); color:#fff; padding:64px max(24px,calc((100% - 1140px)/2)) 70px; }
+    .eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:12px; font-weight:800; color:#a8d4ff; margin:0 0 12px; }
+    h1 { margin:0; max-width:850px; font-size:clamp(34px,5vw,58px); line-height:1.08; letter-spacing:-.04em; }
+    .lead { max-width:760px; margin:20px 0 0; font-size:19px; color:#dceaff; }
+    .hero-meta { display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
+    .chip { display:inline-flex; align-items:center; gap:7px; border:1px solid rgba(255,255,255,.28); border-radius:99px; padding:7px 11px; color:#fff; font-size:13px; font-weight:700; background:rgba(255,255,255,.08); }
+    .dot { width:8px; height:8px; background:#54e2ac; border-radius:50%; box-shadow:0 0 0 3px rgba(84,226,172,.18); }
+    .wrap { width:min(1140px,calc(100% - 40px)); margin:0 auto; }
+    nav { position:sticky; top:0; z-index:2; display:flex; gap:20px; overflow:auto; padding:14px 0; background:rgba(244,247,251,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+    nav a { white-space:nowrap; color:#43516b; text-decoration:none; font-size:13px; font-weight:750; }
+    nav a:hover { color:var(--blue); }
+    main { padding:34px 0 60px; }
+    section { margin:0 0 28px; scroll-margin-top:58px; }
+    h2 { margin:0 0 12px; font-size:25px; letter-spacing:-.025em; }
+    h3 { margin:0 0 8px; font-size:16px; }
+    .sub { color:var(--muted); margin:0 0 20px; max-width:810px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 24px rgba(27,48,84,.05); padding:22px; }
+    .grid { display:grid; gap:16px; }
+    .grid-3 { grid-template-columns:repeat(3,1fr); }
+    .grid-2 { grid-template-columns:repeat(2,1fr); }
+    .stat { border-top:4px solid var(--blue); }
+    .stat.green { border-top-color:var(--green); }
+    .stat.amber { border-top-color:#efab27; }
+    .stat strong { display:block; margin-top:10px; font-size:20px; }
+    .stat p { margin:7px 0 0; color:var(--muted); font-size:14px; }
+    .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; align-items:stretch; }
+    .step { position:relative; padding:15px 13px; min-height:125px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+    .step:not(:last-child)::after { content:"→"; position:absolute; right:-18px; top:45px; z-index:1; color:#8aa0c4; font-size:22px; font-weight:800; }
+    .num { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; color:#fff; background:var(--blue); font-size:12px; font-weight:800; }
+    .step strong { display:block; margin-top:10px; font-size:14px; }
+    .step span { display:block; margin-top:5px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .path { margin:12px 0 0; padding:14px 16px; color:#14325f; background:var(--soft-blue); border-left:4px solid var(--blue); border-radius:7px; font:13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space:pre-wrap; }
+    .code { padding:15px 16px; overflow:auto; border-radius:10px; background:#10213e; color:#e9f2ff; font:13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space:pre-wrap; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { background:#f0f5fc; color:#44516a; text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    th, td { padding:12px; border-bottom:1px solid var(--line); vertical-align:top; }
+    tr:last-child td { border-bottom:0; }
+    .badge { display:inline-block; border-radius:6px; padding:3px 7px; font-size:11px; font-weight:800; background:var(--soft-green); color:#087653; }
+    .note { display:flex; gap:13px; border:1px solid #f1dda6; background:#fff9e8; border-radius:12px; padding:16px; color:#6b5317; }
+    .note b { color:#805d00; }
+    .checklist { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+    .checklist li { padding-left:28px; position:relative; }
+    .checklist li::before { content:"✓"; position:absolute; left:0; top:0; display:grid; place-items:center; width:19px; height:19px; border-radius:50%; color:#fff; background:var(--green); font-size:12px; font-weight:900; }
+    footer { padding:28px 0 44px; color:#73819a; font-size:13px; text-align:center; }
+    @media (max-width:850px) { .grid-3,.grid-2 { grid-template-columns:1fr; } .flow { grid-template-columns:repeat(2,1fr); } .step:not(:last-child)::after { display:none; } }
+    @media print { body { background:#fff; } nav { display:none; } .hero { padding:32px; } .card { box-shadow:none; } main { padding-top:22px; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Ecommerce Analytics Platform</p>
+    <h1>Dagster × AWS × Snowflake<br>Integration Guide</h1>
+    <p class="lead">An automated pipeline that converts encrypted S3 deliveries into trusted Snowflake Bronze, Silver, and Gold data for the Snowflake-hosted Streamlit dashboard.</p>
+    <div class="hero-meta"><span class="chip"><span class="dot"></span> Automated sensor-driven ingestion</span><span class="chip">Snowflake Native dbt</span><span class="chip">Gold-ready Streamlit data</span></div>
+  </header>
+
+  <div class="wrap"><nav><a href="#overview">Overview</a><a href="#flow">End-to-end flow</a><a href="#assets">Dagster assets</a><a href="#snowflake">Snowflake</a><a href="#config">Configuration</a><a href="#demo">Demo guide</a></nav></div>
+
+  <main class="wrap">
+    <section id="overview">
+      <h2>What was implemented</h2>
+      <p class="sub">Dagster is the orchestrator. It does not contain the business transformation logic; it triggers the team-owned Snowflake Bronze procedure and deployed Snowflake Native dbt project in the correct order.</p>
+      <div class="grid grid-3">
+        <article class="card stat"><span class="badge">AWS + Dagster</span><strong>Secure file ingestion</strong><p>Detects only new encrypted files under the S3 <code>incoming/</code> prefix, decrypts them, and creates raw and category-split output.</p></article>
+        <article class="card stat green"><span class="badge">Snowflake</span><strong>Native transformations</strong><p>Calls the existing Bronze loader, then executes Snowflake Native dbt for Silver and Gold models.</p></article>
+        <article class="card stat amber"><span class="badge">Analytics</span><strong>Dashboard ready</strong><p>The Snowflake Streamlit project reads Gold tables directly after a successful Gold build.</p></article>
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2>End-to-end automatic flow</h2>
+      <p class="sub">A new encrypted delivery is the only event required to start the process. No manual file-processing or dbt command is required.</p>
+      <div class="flow">
+        <article class="step"><span class="num">1</span><strong>Cross-account delivery</strong><span>Lambda copies a unique <code>.fernet</code> or <code>.enc</code> object into S3.</span></article>
+        <article class="step"><span class="num">2</span><strong>Dagster trigger</strong><span>The 60-second sensor detects a new S3 key/ETag under <code>incoming/</code>.</span></article>
+        <article class="step"><span class="num">3</span><strong>File processing</strong><span>Dagster downloads, Fernet-decrypts, validates, and splits the ecommerce file by category.</span></article>
+        <article class="step"><span class="num">4</span><strong>Snowflake load</strong><span>A stored procedure loads new processed category files into Bronze tables.</span></article>
+        <article class="step"><span class="num">5</span><strong>Native dbt + Streamlit</strong><span>Silver and Gold refresh in Snowflake; Streamlit reads the Gold model outputs.</span></article>
+      </div>
+      <div class="path">s3://interns-project-final/
+├── incoming/     encrypted source files only
+├── raw/          decrypted original files written by Dagster
+└── processed/    category-split CSV files written by Dagster</div>
+    </section>
+
+    <section id="assets">
+      <h2>Dagster asset flow</h2>
+      <div class="card" style="overflow:auto"><table><thead><tr><th>Order</th><th>Asset</th><th>Purpose</th><th>Output</th></tr></thead><tbody>
+        <tr><td>1</td><td><code>s3_encrypted_files</code></td><td>Lists new encrypted S3 objects under <code>incoming/</code>.</td><td>Object keys, sizes, ETags</td></tr>
+        <tr><td>2</td><td><code>download_files</code></td><td>Downloads encrypted objects to local staging.</td><td>Local encrypted paths</td></tr>
+        <tr><td>3</td><td><code>decrypt_files</code></td><td>Decrypts with the required static Fernet key. Failure stops all downstream work.</td><td>Local decrypted paths</td></tr>
+        <tr><td>4–6</td><td><code>upload_raw_files</code>, <code>split_files</code>, <code>upload_split_files</code></td><td>Retains raw data, creates safe category files, and uploads them to S3.</td><td><code>raw/</code> and <code>processed/</code> S3 objects</td></tr>
+        <tr><td>7</td><td><code>snowflake_bronze_load</code></td><td>Calls the Snowflake Bronze loader procedure.</td><td>Bronze category table row counts</td></tr>
+        <tr><td>8</td><td><code>dbt_silver</code></td><td>Runs selected staging and Silver models in Snowflake Native dbt.</td><td>Silver models refreshed</td></tr>
+        <tr><td>9</td><td><code>dbt_gold</code></td><td>Runs Gold dimensions and fact models in Snowflake Native dbt.</td><td>Gold models refreshed</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section id="snowflake">
+      <h2>Snowflake implementation</h2>
+      <div class="grid grid-2">
+        <article class="card"><h3>Bronze loader</h3><p>The team-owned Snowflake procedure reads the stage <code>processed/</code> prefix and loads category tables.</p><div class="code">CALL INTERNS_PROJECT_DB.BRONZE.LOAD_DAGSTER_PROCESSED_FILES();</div><p><b>Bronze tables:</b> <code>BRONZE_CLOTHING_RAW</code>, <code>BRONZE_ELECTRONICS_RAW</code>, <code>BRONZE_HEALTH_RAW</code>, <code>BRONZE_HOME_RAW</code>, <code>BRONZE_SPORTS_RAW</code>.</p></article>
+        <article class="card"><h3>Snowflake Native dbt</h3><p>Dagster triggers the deployed object; it does not run local <code>dbt build</code> commands.</p><div class="code">EXECUTE DBT PROJECT INTERNS_PROJECT_DB.SILVER.STAR_SCHEMA_PROJECT
+ARGS = 'build --select path:models/staging';
+
+EXECUTE DBT PROJECT INTERNS_PROJECT_DB.SILVER.STAR_SCHEMA_PROJECT
+ARGS = 'build --select path:models/marts/gold';</div></article>
+      </div>
+      <div class="grid grid-2" style="margin-top:16px"><article class="card"><h3>Silver outputs</h3><p><code>STG_CLOTHING</code>, <code>STG_ELECTRONICS</code>, <code>STG_HEALTH</code>, <code>STG_HOME</code>, <code>STG_SPORTS</code>, <code>SILVER_ORDERS</code></p></article><article class="card"><h3>Gold outputs</h3><p><code>FACT_SALES</code>, <code>DIM_CUSTOMER</code>, <code>DIM_PRODUCT</code>, <code>DIM_DATE</code>, <code>DIM_CATEGORY</code>, <code>DIM_COUNTRY</code>, <code>DIM_CITY</code>, <code>DIM_RATING</code></p></article></div>
+    </section>
+
+    <section id="config">
+      <h2>Runtime configuration and checks</h2>
+      <div class="grid grid-2">
+        <article class="card"><h3>Key environment configuration</h3><div class="code">PIPELINE_SOURCE_BUCKET=interns-project-final
+PIPELINE_DESTINATION_BUCKET=interns-project-final
+PIPELINE_SOURCE_PREFIX=incoming/
+PIPELINE_AWS_REGION=ap-south-1
+PIPELINE_SNOWFLAKE_WAREHOUSE=WH_INTERN123
+PIPELINE_SNOWFLAKE_DATABASE=INTERNS_PROJECT_DB
+PIPELINE_SNOWFLAKE_SCHEMA=BRONZE
+PIPELINE_SNOWFLAKE_ROLE=DBT_DEV_ROLE_INTERN123
+PIPELINE_SNOWFLAKE_STORAGE_INTEGRATION=S3_INT_INTERNS_PROJECT
+PIPELINE_SNOWFLAKE_BRONZE_PROCEDURE=INTERNS_PROJECT_DB.BRONZE.LOAD_DAGSTER_PROCESSED_FILES
+PIPELINE_SNOWFLAKE_DBT_PROJECT=INTERNS_PROJECT_DB.SILVER.STAR_SCHEMA_PROJECT</div></article>
+        <article class="card"><h3>Read-only handshake check</h3><p>Before a production materialization, confirm AWS identity, S3 access, Snowflake context, Native dbt access, and Bronze-procedure access.</p><div class="code">.\.venv\Scripts\python.exe .\scripts\verify_connections.py</div><p>Expected final result:</p><div class="path">All read-only connection checks passed.</div></article>
+      </div>
+      <div class="note" style="margin-top:16px"><div>!</div><div><b>Operational rule:</b> do not delete or truncate shared Bronze, Silver, or Gold tables for testing. Use a small, uniquely named encrypted smoke-test delivery. Snowflake COPY tracks previously loaded S3 paths and intentionally prevents duplicate loads.</div></div>
+    </section>
+
+    <section id="demo">
+      <h2>Demo script</h2>
+      <p class="sub">Use this sequence to demonstrate that the pipeline is automatic and end-to-end.</p>
+      <div class="card"><ol class="checklist">
+        <li>Show S3 <code>incoming/</code> and upload a uniquely named encrypted file.</li>
+        <li>Open <b>Dagster → Automation → new_s3_file_sensor</b> and show the new sensor tick.</li>
+        <li>Open <b>Dagster → Runs</b> and show <em>Launched by: new_s3_file_sensor</em>.</li>
+        <li>Open the run graph and show the ordered asset execution through <code>dbt_gold</code>.</li>
+        <li>Show S3 <code>raw/</code> and <code>processed/</code> output objects.</li>
+        <li>Show Snowflake Bronze, Silver, and Gold row counts.</li>
+        <li>Open the Snowflake <code>ecommerce-dashboard</code> Streamlit project and show Gold-backed analytics.</li>
+      </ol></div>
+    </section>
+  </main>
+  <footer>Dagster × AWS × Snowflake Integration Guide · Prepared for the Ecommerce Analytics Platform demo</footer>
+</body>
+</html>

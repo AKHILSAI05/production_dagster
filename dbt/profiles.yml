@@ -1,0 +1,13 @@
+s3_snowflake_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('PIPELINE_SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('PIPELINE_SNOWFLAKE_USER') }}"
+      password: "{{ env_var('PIPELINE_SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('PIPELINE_SNOWFLAKE_ROLE', 'SYSADMIN') }}"
+      database: "{{ env_var('PIPELINE_SNOWFLAKE_DATABASE') }}"
+      warehouse: "{{ env_var('PIPELINE_SNOWFLAKE_WAREHOUSE') }}"
+      schema: DBT
+      threads: 4

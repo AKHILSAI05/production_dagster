@@ -1,0 +1,10 @@
+services:
+  dagster:
+    build: .
+    env_file: .env
+    environment:
+      PIPELINE_RETAIL_DBT_PROJECT_DIR: /app/retail-source
+    ports: ["3000:3000"]
+    volumes:
+      - ./.staging:/app/.staging
+      - ../dbt_snowflake-main/dbt:/app/retail-source:ro

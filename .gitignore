@@ -1,0 +1,48 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Dagster local state and logs
+.dagster_home/
+.tmp_dagster_home*/
+.staging/
+dagster_compute_logs/
+
+# dbt generated artifacts
+dbt/logs/
+dbt/target/
+dbt/dbt_packages/
+dbt_retail_analytics/logs/
+dbt_retail_analytics/target/
+dbt_retail_analytics/dbt_packages/
+
+# Local testing data and document-rendering scratch files
+test-data/
+.docx_review/
+.tmp_doc_review/
+qa_docx/
+tmp_render/
+
+# IDE and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

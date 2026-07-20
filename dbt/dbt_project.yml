@@ -1,0 +1,15 @@
+name: s3_snowflake_pipeline
+version: 1.0.0
+config-version: 2
+profile: s3_snowflake_pipeline
+model-paths: [models]
+models:
+  s3_snowflake_pipeline:
+    silver:
+      +materialized: table
+      +tags: [silver]
+      +schema: SILVER
+    gold:
+      +materialized: table
+      +tags: [gold]
+      +schema: GOLD

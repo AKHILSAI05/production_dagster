@@ -1,0 +1,7 @@
+version: 2
+sources:
+  - name: bronze
+    database: "{{ env_var('PIPELINE_SNOWFLAKE_DATABASE') }}"
+    schema: BRONZE
+    tables:
+      - name: ECOMMERCE_ORDERS_RAW
